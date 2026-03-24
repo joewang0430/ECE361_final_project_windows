@@ -1,0 +1,115 @@
+#include "ism330dhcx.h"
+#include "config.h"
+#include <stdio.h>
+
+extern I2C_HandleTypeDef hi2c1;
+
+static uint16_t g_ism_addr = ISM330DHCX_ADDR_LOW;
+static uint8_t g_ism_ready = 0;
+
+static uint8_t ism_read_reg(uint8_t reg, uint8_t *val)
+{
+    HAL_StatusTypeDef ret;
+
+    ret = HAL_I2C_Mem_Read(&hi2c1, g_ism_addr, reg, I2C_MEMADD_SIZE_8BIT, val, 1, 200);
+    return (ret == HAL_OK) ? 1 : 0;
+}
+
+static uint8_t ism_write_reg(uint8_t reg, uint8_t val)
+{
+    HAL_StatusTypeDef ret;
+
+    ret = HAL_I2C_Mem_Write(&hi2c1, g_ism_addr, reg, I2C_MEMADD_SIZE_8BIT, &val, 1, 200);
+    return (ret == HAL_OK) ? 1 : 0;
+}
+
+uint8_t ISM330DHCX_Init(void)
+{
+    uint8_t whoami = 0;
+    char msg[96];
+
+    g_ism_ready = 0;
+
+    if (HAL_I2C_IsDeviceReady(&hi2c1, ISM330DHCX_ADDR_LOW, 3, 100) == HAL_OK) {
+        g_ism_addr = ISM330DHCX_ADDR_LOW;
+        print_msg("ISM330DHCX detected at 0xD4\r\n");
+    } else if (HAL_I2C_IsDeviceReady(&hi2c1, ISM330DHCX_ADDR_HIGH, 3, 100) == HAL_OK) {
+        g_ism_addr = ISM330DHCX_ADDR_HIGH;
+        print_msg("ISM330DHCX detected at 0xD6\r\n");
+    } else {
+        sprintf(msg, "ISM330DHCX not found, I2C err=0x%08lX\r\n", HAL_I2C_GetError(&hi2c1));
+        print_msg(msg);
+        return 0;
+    }
+
+    if (!ism_read_reg(ISM330DHCX_WHO_AM_I_REG, &whoami)) {
+        sprintf(msg, "WHO_AM_I read failed, I2C err=0x%08lX\r\n", HAL_I2C_GetError(&hi2c1));
+        print_msg(msg);
+        return 0;
+    }
+
+    sprintf(msg, "ISM330DHCX WHO_AM_I = 0x%02X\r\n", whoami);
+    print_msg(msg);
+
+    if (whoami != ISM330DHCX_WHO_AM_I_VAL) {
+        print_msg("WHO_AM_I mismatch\r\n");
+        return 0;
+    }
+
+    // Enable block data update and register auto-increment
+    if (!ism_write_reg(ISM330DHCX_CTRL3_C_REG, 0x44)) {
+        print_msg("CTRL3_C write failed\r\n");
+        return 0;
+    }
+
+    // Set accelerometer ODR=104Hz and FS=+/-2g
+    if (!ism_write_reg(ISM330DHCX_CTRL1_XL_REG, 0x40)) {
+        print_msg("CTRL1_XL write failed\r\n");
+        return 0;
+    }
+
+    g_ism_ready = 1;
+    return 1;
+}
+
+uint8_t ISM330DHCX_AccelDataReady(uint8_t *ready)
+{
+    uint8_t status = 0;
+
+    if (ready == 0 || !g_ism_ready) {
+        return 0;
+    }
+
+    if (!ism_read_reg(ISM330DHCX_STATUS_REG, &status)) {
+        return 0;
+    }
+
+    *ready = (status & 0x01U) ? 1U : 0U;
+    return 1;
+}
+
+uint8_t ISM330DHCX_ReadAccelRaw(int16_t *ax, int16_t *ay, int16_t *az)
+{
+    uint8_t buf[6];
+    HAL_StatusTypeDef ret;
+
+    if (!g_ism_ready || ax == 0 || ay == 0 || az == 0) {
+        return 0;
+    }
+
+    ret = HAL_I2C_Mem_Read(&hi2c1,
+                           g_ism_addr,
+                           ISM330DHCX_OUTX_L_A_REG,
+                           I2C_MEMADD_SIZE_8BIT,
+                           buf,
+                           6,
+                           200);
+    if (ret != HAL_OK) {
+        return 0;
+    }
+
+    *ax = (int16_t)((buf[1] << 8) | buf[0]);
+    *ay = (int16_t)((buf[3] << 8) | buf[2]);
+    *az = (int16_t)((buf[5] << 8) | buf[4]);
+    return 1;
+}

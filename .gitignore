@@ -1,0 +1,37 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.swo
+
+# Python environments that may appear in workspace
+.venv/
+venv/
+
+# Keil user-specific project files
+*.uvoptx
+*.uvguix.*
+
+# Keil build outputs
+*.axf
+*.map
+*.lst
+*.o
+*.d
+*.dep
+*.crf
+*.lnp
+*.htm
+*.build_log.htm
+
+# Keil generated build directories
+MDK-ARM/lab_05/
+MDK-ARM/RTE/_*
+
+# Optional local debug configuration
+MDK-ARM/DebugConfig/*.dbgconf
+
+# STM32CubeIDE / misc tool metadata (if generated later)
+.settings/
+.vscode/
