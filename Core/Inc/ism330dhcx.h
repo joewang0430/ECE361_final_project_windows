@@ -18,5 +18,10 @@
 uint8_t ISM330DHCX_Init(void);
 uint8_t ISM330DHCX_AccelDataReady(uint8_t *ready);
 uint8_t ISM330DHCX_ReadAccelRaw(int16_t *ax, int16_t *ay, int16_t *az);
+uint8_t ISM330DHCX_StartAccelReadDMA(void);
+uint8_t ISM330DHCX_FetchLatestAccelRaw(int16_t *ax, int16_t *ay, int16_t *az);
+void ISM330DHCX_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c);
+void ISM330DHCX_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c);
+uint32_t ISM330DHCX_GetDmaErrorCount(void);
 
 #endif
