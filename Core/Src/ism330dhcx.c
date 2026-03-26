@@ -44,7 +44,7 @@ uint8_t ISM330DHCX_Init(void)
         g_ism_addr = ISM330DHCX_ADDR_HIGH;
         print_msg("ISM330DHCX detected at 0xD6\r\n");
     } else {
-        sprintf(msg, "ISM330DHCX not found, I2C err=0x%08lX\r\n", HAL_I2C_GetError(&hi2c1));
+        sprintf(msg, "ISM330DHCX not found, I2C err=0x%08X\r\n", (unsigned int)HAL_I2C_GetError(&hi2c1));
         print_msg(msg);
         return 0;
     }
@@ -52,7 +52,7 @@ uint8_t ISM330DHCX_Init(void)
     print_msg("Reading WHO_AM_I...\r\n");
 
     if (!ism_read_reg(ISM330DHCX_WHO_AM_I_REG, &whoami)) {
-        sprintf(msg, "WHO_AM_I read failed, I2C err=0x%08lX\r\n", HAL_I2C_GetError(&hi2c1));
+        sprintf(msg, "WHO_AM_I read failed, I2C err=0x%08X\r\n", (unsigned int)HAL_I2C_GetError(&hi2c1));
         print_msg(msg);
         return 0;
     }
